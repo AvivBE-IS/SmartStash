@@ -32,8 +32,8 @@ def general_node(query: str) -> str:
 def rag_node(query: str, knowledge_db: InvestmentKnowledgeDB) -> str:
     theses = knowledge_db.query_investment_theses(query, n_results=2)["documents"][0]
     taxes = knowledge_db.query_tax_policies(query, n_results=2)["documents"][0]
-    thesis_output = theses if theses else ["No thesis found."]
-    tax_output = taxes if taxes else ["No tax policy found."]
+    thesis_output = ", ".join(theses) if theses else "No thesis found."
+    tax_output = ", ".join(taxes) if taxes else "No tax policy found."
     return (
         "SmartStash RAG response:\n"
         f"- Investment theses: {thesis_output}\n"
@@ -42,11 +42,16 @@ def rag_node(query: str, knowledge_db: InvestmentKnowledgeDB) -> str:
 
 
 def _extract_symbol(query: str) -> str | None:
-    stopwords = {"ADD", "TO", "MY", "WATCHLIST", "SHOW", "PORTFOLIO", "PRICE", "LIVE", "MACRO"}
-    matches = re.findall(r"\b[A-Z]{1,5}\b", query.upper())
-    for candidate in matches:
-        if candidate not in stopwords:
+    ignore_terms = {"TO", "MY", "WATCHLIST"}
+    add_match = re.search(r"\badd\s+([A-Za-z]{1,5})\b", query, flags=re.IGNORECASE)
+    if add_match:
+        candidate = add_match.group(1).upper()
+        if candidate not in ignore_terms:
             return candidate
+    fallback_match = re.search(r"\b([A-Za-z]{1,5})\b", query, flags=re.IGNORECASE)
+    if fallback_match:
+        candidate = fallback_match.group(1).upper()
+        return candidate if candidate not in ignore_terms else None
     return None
 
 
