@@ -26,6 +26,7 @@ class SmartStashTests(unittest.TestCase):
 
     def test_mock_live_market_search(self) -> None:
         result = mock_live_market_search("live macro events and AAPL price")
+        self.assertEqual(result["snapshot_date"], "2026-05-14")
         self.assertIn("AAPL", result["stock_prices"])
         self.assertGreater(len(result["macro_events"]), 0)
 
@@ -36,6 +37,9 @@ class SmartStashTests(unittest.TestCase):
         tool_response = smartstash_assistant("show my watchlist")
         self.assertEqual(tool_response["route"], "tool")
         self.assertTrue(tool_response["quality_passed"])
+
+        add_response = smartstash_assistant("add AAPL to watchlist")
+        self.assertIn("AAPL saved to watchlist", add_response["response"])
 
     def test_rag_flow_uses_mock_chromadb(self) -> None:
         db = setup_mock_chromadb()

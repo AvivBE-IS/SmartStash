@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from prompts.templates import classify_query_route
@@ -31,18 +32,31 @@ def general_node(query: str) -> str:
 def rag_node(query: str, knowledge_db: InvestmentKnowledgeDB) -> str:
     theses = knowledge_db.query_investment_theses(query, n_results=2)["documents"][0]
     taxes = knowledge_db.query_tax_policies(query, n_results=2)["documents"][0]
+    thesis_output = theses if theses else ["No thesis found."]
+    tax_output = taxes if taxes else ["No tax policy found."]
     return (
         "SmartStash RAG response:\n"
-        f"- Investment theses: {theses or ['No thesis found.']}\n"
-        f"- Tax policies: {taxes or ['No tax policy found.']}"
+        f"- Investment theses: {thesis_output}\n"
+        f"- Tax policies: {tax_output}"
     )
+
+
+def _extract_symbol(query: str) -> str | None:
+    stopwords = {"ADD", "TO", "MY", "WATCHLIST", "SHOW", "PORTFOLIO", "PRICE", "LIVE", "MACRO"}
+    matches = re.findall(r"\b[A-Z]{1,5}\b", query.upper())
+    for candidate in matches:
+        if candidate not in stopwords:
+            return candidate
+    return None
 
 
 def tool_node(query: str) -> str:
     lowered = query.lower()
     if "watchlist" in lowered:
         if "add" in lowered:
-            symbol = query.strip().split()[-1].upper()
+            symbol = _extract_symbol(query)
+            if not symbol:
+                return "Please provide a stock symbol to add to watchlist."
             return add_to_watchlist(symbol)
         return f"Current watchlist: {get_watchlist()}"
     if "portfolio" in lowered:

@@ -19,17 +19,17 @@ class MockChromaCollection:
         ids: list[str],
     ) -> None:
         metadatas = metadatas or [{} for _ in documents]
-        for doc_id, document, metadata in zip(ids, documents, metadatas, strict=False):
+        for doc_id, document, metadata in zip(ids, documents, metadatas, strict=True):
             self._docs[doc_id] = {"document": document, "metadata": metadata}
 
     def query(self, *, query_texts: list[str], n_results: int = 3) -> dict[str, list[list[Any]]]:
         results_documents: list[list[str]] = []
         results_metadatas: list[list[dict[str, Any]]] = []
         for query_text in query_texts:
-            normalized = query_text.lower()
+            normalized_terms = set(query_text.lower().split())
             ranked = sorted(
                 self._docs.values(),
-                key=lambda item: item["document"].lower().count(normalized),
+                key=lambda item: len(normalized_terms.intersection(set(item["document"].lower().split()))),
                 reverse=True,
             )
             top = ranked[:n_results]
